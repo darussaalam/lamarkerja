@@ -1,0 +1,284 @@
+<!DOCTYPE html>
+<html lang="id" data-theme="light">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <meta name="theme-color" content="#0F5132" />
+  <meta name="apple-mobile-web-app-capable" content="yes" />
+  <meta name="apple-mobile-web-app-status-bar-style" content="default" />
+  <title>LamarKerja Studio</title>
+  <link rel="manifest" href="./manifest.webmanifest" />
+  <link rel="icon" type="image/png" href="./icon-192.png" />
+  <link rel="apple-touch-icon" href="./icon-192.png" />
+  <link rel="stylesheet" href="./styles.css" />
+  <script src="https://cdn.jsdelivr.net/npm/pdf-lib@1.17.1/dist/pdf-lib.min.js"></script>
+  <script src="https://cdn.jsdelivr.net/npm/jszip@3.10.1/dist/jszip.min.js"></script>
+  <script src="https://cdn.jsdelivr.net/npm/pdfjs-dist@3.11.174/build/pdf.min.js"></script>
+</head>
+<body>
+  <header class="topbar">
+    <div class="topbar-inner">
+      <div class="brand">
+        <span class="brand-mark" aria-hidden="true">LK</span>
+        <span class="brand-name">LamarKerja</span>
+      </div>
+
+      <nav class="nav-tabs" aria-label="Menu utama">
+        <button type="button" class="nav-tab active" data-view="compose" aria-current="page">Buat Lamaran</button>
+        <button type="button" class="nav-tab" data-view="vault">Gudang Berkas &amp; Profil</button>
+        <button type="button" class="nav-tab" data-view="guide">Susunan HRD</button>
+        <button type="button" class="nav-tab" data-view="history">Riwayat</button>
+      </nav>
+
+      <div class="topbar-actions">
+        <button type="button" id="btnInstallPwa" class="btn-primary btn-sm hidden">Install Aplikasi</button>
+        <button type="button" id="themeToggle" class="btn-outline btn-sm" aria-label="Ganti tema terang atau gelap">
+          Mode Gelap
+        </button>
+      </div>
+    </div>
+  </header>
+
+  <main class="container">
+    <div id="globalAlert" class="alert hidden" role="status" aria-live="polite"></div>
+
+    <section id="view-compose" class="view-section active" aria-label="Buat Lamaran">
+      <div class="workbench">
+        <div class="col-left">
+          <div class="card">
+            <div class="card-head">
+              <h2>1. Target Perusahaan</h2>
+              <div class="segmented" role="group" aria-label="Bahasa lamaran">
+                <button type="button" class="seg-btn active" data-lang="id">ID</button>
+                <button type="button" class="seg-btn" data-lang="en">EN</button>
+              </div>
+            </div>
+            <div class="form-grid">
+              <label class="field">
+                <span>Nama PT / Perusahaan</span>
+                <input type="text" id="companyName" placeholder="Contoh: PT Maju Jaya" autocomplete="off" />
+              </label>
+              <label class="field">
+                <span>Email Rekruter / HRD</span>
+                <input type="email" id="hrdEmail" placeholder="hrd@perusahaan.com" autocomplete="off" />
+              </label>
+              <label class="field">
+                <span>No. WhatsApp HRD (jika lamar via WA)</span>
+                <input type="text" id="hrdWhatsapp" placeholder="0812xxxxxxxx" autocomplete="off" />
+              </label>
+              <label class="field">
+                <span>Posisi yang Dilamar</span>
+                <input type="text" id="positionName" placeholder="Contoh: Admin Gudang" autocomplete="off" />
+              </label>
+              <label class="field">
+                <span>Sumber Info Lowongan</span>
+                <input type="text" id="sourceInfo" value="JobStreet / LinkedIn" placeholder="Contoh: Instagram / Glints" />
+              </label>
+            </div>
+          </div>
+
+          <div class="card">
+            <div class="card-head">
+              <h2>2. Editor Surat &amp; Body Email</h2>
+              <div class="inline-controls">
+                <select id="presetSelect" aria-label="Pilih template surat"></select>
+                <button type="button" id="btnApplyPreset" class="btn-outline btn-sm">Isi Otomatis</button>
+                <button type="button" id="btnSaveCustomTpl" class="btn-outline btn-sm">Simpan Custom</button>
+              </div>
+            </div>
+
+            <div class="subtabs" role="tablist">
+              <button type="button" class="subtab active" data-editor-tab="email" role="tab" aria-selected="true">Body Gmail / WA</button>
+              <button type="button" class="subtab" data-editor-tab="letter" role="tab" aria-selected="false">Surat Lampiran (PDF/DOCX)</button>
+            </div>
+
+            <div id="editorEmailPane">
+              <label class="field">
+                <span>Subjek Email</span>
+                <input type="text" id="subjectInput" placeholder="Lamaran Pekerjaan - Posisi - Nama Anda" />
+              </label>
+              <label class="field">
+                <span>Isi Body Gmail / WA (variabel: {{nama_pt}}, {{posisi}}, {{nama_pelamar}})</span>
+                <textarea id="emailBodyInput" rows="10" placeholder="Tulis atau klik Isi Otomatis..."></textarea>
+              </label>
+            </div>
+
+            <div id="editorLetterPane" class="hidden">
+              <label class="field">
+                <span>Sumber Surat Lampiran</span>
+                <select id="masterDocxSelect">
+                  <option value="">Tulis / Edit Teks di Bawah (Otomatis jadi PDF)</option>
+                </select>
+              </label>
+              <div id="masterDocxOptions" class="form-grid hidden" style="margin-top:10px;">
+                <label class="field">
+                  <span>Nama PT Lama di Word (opsional)</span>
+                  <input type="text" id="oldCompanyDocx" placeholder="Contoh: PT Lama Sejahtera" />
+                </label>
+                <label class="field">
+                  <span>Posisi Lama di Word (opsional)</span>
+                  <input type="text" id="oldPositionDocx" placeholder="Contoh: Operator Produksi" />
+                </label>
+              </div>
+              <label class="check-row" id="syncLetterRow">
+                <input type="checkbox" id="syncLetterWithBody" checked />
+                <span>Samakan isi surat lampiran otomatis dengan Body Gmail</span>
+              </label>
+              <label class="field" id="letterTextField">
+                <span>Isi Surat Lamaran Resmi (untuk file PDF)</span>
+                <textarea id="letterBodyInput" rows="11" placeholder="Isi surat lamaran formal..."></textarea>
+              </label>
+              <div class="row-actions">
+                <button type="button" id="btnDownloadLetterPdf" class="btn-outline btn-sm">Unduh Surat PDF</button>
+              </div>
+            </div>
+          </div>
+
+          <div class="card">
+            <div class="card-head">
+              <h2>3. Pembungkus &amp; Kompresi Berkas</h2>
+              <button type="button" id="btnOrderHrd" class="btn-outline btn-sm">Terapkan Urutan HRD</button>
+            </div>
+
+            <label class="check-row">
+              <input type="checkbox" id="includeLetterCheck" checked />
+              <span>Sertakan Surat Lamaran Otomatis di dalam paket</span>
+            </label>
+
+            <div id="composeFileList" class="file-order-list" aria-live="polite"></div>
+
+            <div class="pack-options">
+              <div class="field">
+                <span>Format Pembungkus</span>
+                <div class="radio-row">
+                  <label><input type="radio" name="packFormat" value="pdf" checked /> PDF Gabungan</label>
+                  <label><input type="radio" name="packFormat" value="zip" /> ZIP</label>
+                </div>
+              </div>
+
+              <div class="form-grid">
+                <label class="field" id="compressionField">
+                  <span>Kompresi Gambar di PDF</span>
+                  <select id="compressionSelect">
+                    <option value="balanced">Seimbang (Rekomendasi, target &lt; 2 MB)</option>
+                    <option value="compact">Kompak (Target &lt; 1 MB)</option>
+                    <option value="none">Asli (Tanpa Kompresi)</option>
+                  </select>
+                </label>
+                <label class="field">
+                  <span>Nama File Output (kosongkan = otomatis)</span>
+                  <input type="text" id="customOutputName" placeholder="Otomatis: Berkas_Nama_Posisi_PT" />
+                </label>
+              </div>
+
+              <div class="size-meter" id="sizeMeter">Perkiraan ukuran berkas: 0 KB (Aman untuk Gmail &amp; WA)</div>
+            </div>
+          </div>
+        </div>
+
+        <div class="col-right">
+          <div class="card">
+            <div class="card-head">
+              <h2>Detektor Kualitas HRD</h2>
+              <span id="scoreBadge" class="score-badge">0 / 100</span>
+            </div>
+            <div id="scoreTier" class="score-meta">Menunggu isi surat...</div>
+            <div id="mismatchAlertBox" class="alert error hidden" role="alert"></div>
+            <ul id="checklistBox" class="checklist"></ul>
+            <div class="suggestions-box">
+              <h3>Saran Perbaikan</h3>
+              <ul id="suggestionsList"></ul>
+            </div>
+          </div>
+
+          <div class="card preview-card">
+            <div class="card-head">
+              <h2>Preview Hasil Akhir</h2>
+              <div class="subtabs small" role="tablist">
+                <button type="button" class="subtab active" data-preview-tab="gmail">Tampilan Gmail / WA</button>
+                <button type="button" class="subtab" data-preview-tab="letter">Surat Lampiran</button>
+              </div>
+            </div>
+
+            <div id="previewGmailPane" class="email-preview">
+              <div class="preview-meta"><strong>Kepada:</strong> <span id="prevTo">-</span></div>
+              <div class="preview-meta"><strong>Subjek:</strong> <span id="prevSubject">-</span></div>
+              <hr class="divider" />
+              <pre id="prevBody" class="preview-text"></pre>
+              <div class="attachment-chip">
+                Lampiran siap unduh: <strong id="prevFilename">Berkas_Lamaran.pdf</strong>
+              </div>
+            </div>
+
+            <div id="previewLetterPane" class="email-preview hidden">
+              <pre id="prevLetterBody" class="preview-text"></pre>
+            </div>
+
+            <div class="action-bar">
+              <button type="button" id="btnCopyBody" class="btn-outline">Salin Teks</button>
+              <button type="button" id="btnDownloadPackage" class="btn-outline">Unduh Berkas</button>
+              <button type="button" id="btnOpenWhatsapp" class="btn-outline">Kirim via WhatsApp</button>
+              <button type="button" id="btnOpenGmail" class="btn-primary">Buka Gmail Compose</button>
+            </div>
+          </div>
+        </div>
+      </div>
+    </section>
+
+    <section id="view-vault" class="view-section hidden" aria-label="Gudang Berkas dan Profil">
+      <div class="two-col-equal">
+        <div class="card">
+          <h2>Profil Pelamar (Tersimpan di Perangkat Ini)</h2>
+          <p class="muted">Isi satu kali. Semua data dan file tersimpan aman di browser HP/laptopmu sendiri.</p>
+          <form id="profileForm" class="stack-form">
+            <label class="field"><span>Nama Lengkap</span><input type="text" id="profNama" placeholder="Nama lengkap sesuai KTP" /></label>
+            <label class="field"><span>Email Aktif</span><input type="email" id="profEmail" placeholder="emailanda@gmail.com" /></label>
+            <label class="field"><span>No. WhatsApp / Telepon</span><input type="text" id="profTelp" placeholder="0812xxxxxxxx" /></label>
+            <label class="field"><span>Kota Domisili</span><input type="text" id="profDomisili" placeholder="Contoh: Jakarta Selatan" /></label>
+            <label class="field"><span>Pendidikan Terakhir</span><input type="text" id="profPendidikan" placeholder="Contoh: S1 Manajemen / SMK Teknik" /></label>
+            <label class="field"><span>Ringkasan Keahlian Utama</span><input type="text" id="profKeahlian" placeholder="Contoh: Administrasi gudang, Excel, manajemen stok" /></label>
+            <button type="submit" class="btn-primary">Simpan Profil</button>
+          </form>
+        </div>
+
+        <div class="card">
+          <h2>Gudang Berkas Tetap</h2>
+          <p class="muted">Unggah CV, Master Surat (.docx), ijazah, transkrip, atau sertifikat sekali saja.</p>
+          <form id="uploadForm" class="upload-bar">
+            <select id="uploadCategory" aria-label="Kategori berkas">
+              <option value="cv">CV / Resume</option>
+              <option value="surat_master">Master Surat Lamaran (.docx)</option>
+              <option value="portofolio">Portofolio / Sertifikat</option>
+              <option value="ijazah">Ijazah</option>
+              <option value="transkrip">Transkrip Nilai</option>
+              <option value="lainnya">Dokumen Lainnya</option>
+            </select>
+            <input type="file" id="uploadFileInput" accept=".pdf,.png,.jpg,.jpeg,.webp,.docx" />
+            <button type="submit" class="btn-primary">Unggah</button>
+          </form>
+          <div id="vaultList" class="vault-list"></div>
+        </div>
+      </div>
+    </section>
+
+    <section id="view-guide" class="view-section hidden" aria-label="Panduan Susunan HRD">
+      <div class="card">
+        <div class="card-head">
+          <h2>Rekomendasi Susunan yang Mudah Dipahami HRD</h2>
+          <button type="button" id="btnApplyHrdFromGuide" class="btn-primary btn-sm">Pakai Susunan Ini di Halaman Lamaran</button>
+        </div>
+        <div id="recommendationsList" class="guide-grid"></div>
+      </div>
+    </section>
+
+    <section id="view-history" class="view-section hidden" aria-label="Riwayat Lamaran">
+      <div class="card">
+        <h2>Riwayat Lamaran</h2>
+        <div id="historyContainer"></div>
+      </div>
+    </section>
+  </main>
+
+  <script type="module" src="./app.js"></script>
+</body>
+</html>
